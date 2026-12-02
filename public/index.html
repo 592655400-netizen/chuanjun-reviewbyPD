@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>川军战报 · Dota 2 录像 AI 复盘</title>
+    <meta
+      name="description"
+      content="川军战报：上传 Dota 2 录像，自动拉取 OpenDota 比赛数据，交给 DeepSeek V4.1 Flash 生成教练级复盘。"
+    />
+    <meta property="og:title" content="川军战报 · Dota 2 录像 AI 复盘" />
+    <meta
+      property="og:description"
+      content="上传 .dem 录像或输入比赛 ID，AI 教练按阵容、经济、出装与关键事件拆解胜负手。"
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 2 27 9v10L16 30 5 19V9L16 2Z" stroke="currentColor" stroke-width="1.4" />
+          <path d="M11 10.6v10.8M16 9v14M21 10.6v10.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".92" />
+        </svg>
+        <span class="brand-text"><b>川军战报</b><i>CHUANJUN REVIEW</i></span>
+      </a>
+      <nav>
+        <a href="#upload">录像复盘</a>
+        <a href="#history">历史战报</a>
+        <a href="#about">关于</a>
+      </nav>
+      <div class="top-actions">
+        <span class="model-chip" id="modelChip">DeepSeek V4.1 Flash</span>
+        <button class="btn ghost sm" id="settingsBtn" type="button">设置</button>
+      </div>
+    </header>
+
+    <div class="notice" id="aiNotice" hidden>
+      <span id="noticeText">尚未配置 AI 密钥：可以点右上角「设置」临时填写，或在服务端配置 <code>AI_API_KEY</code>。</span>
+      <button class="btn ghost sm" id="noticeSettings" type="button">去设置</button>
+    </div>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-rune" aria-hidden="true">
+          <svg viewBox="0 0 600 600" fill="none">
+            <circle cx="300" cy="300" r="286" stroke="currentColor" stroke-width="1" />
+            <circle cx="300" cy="300" r="236" stroke="currentColor" stroke-width="0.7" stroke-dasharray="2 9" />
+            <path d="M300 26 545 168v264L300 574 55 432V168L300 26Z" stroke="currentColor" stroke-width="1" />
+            <path d="M300 96 489 206v188L300 504 111 394V206L300 96Z" stroke="currentColor" stroke-width="0.7" />
+            <path d="M300 300 545 168M300 300 55 168M300 300v274M300 300 55 432M300 300l245 132" stroke="currentColor" stroke-width="0.5" />
+            <circle cx="300" cy="300" r="58" stroke="currentColor" stroke-width="1" />
+          </svg>
+        </div>
+        <div class="hero-kicker"><span class="rune"></span>Dota 2 · Replay Intelligence</div>
+        <h1>把一场录像<br /><em>读成一份战报</em></h1>
+        <p class="hero-sub">
+          上传 <code>.dem</code> 回放或输入比赛 ID，自动拉取双方阵容、经济、出装与关键事件，
+          交给 AI 教练逐段拆解胜负手。
+        </p>
+        <div class="hero-stats">
+          <div><b id="statCount">0</b><span>已复盘</span></div>
+          <div><b id="statModel">V4.1</b><span>分析模型</span></div>
+          <div><b>OpenDota</b><span>数据来源</span></div>
+        </div>
+      </section>
+
+      <section class="steps">
+        <div class="step">
+          <b>01</b>
+          <h3>上传录像</h3>
+          <p>拖入 <code>.dem</code>，自动识别比赛 ID、地图与客户端版本。</p>
+        </div>
+        <div class="step">
+          <b>02</b>
+          <h3>解析战局</h3>
+          <p>拉取 OpenDota 的阵容、经济、出装与关键事件，确保每个结论有据可查。</p>
+        </div>
+        <div class="step">
+          <b>03</b>
+          <h3>AI 复盘</h3>
+          <p>由 DeepSeek 按教练视角拆解胜负手，并给出下一场的具体改进。</p>
+        </div>
+      </section>
+
+      <section class="section" id="upload">
+        <div class="section-head">
+          <h2>开始一份<span>复盘</span></h2>
+          <p>录像仅用于识别比赛与元数据，正式分析基于 OpenDota 解析后的数据，确保引用可核对。</p>
+        </div>
+
+        <div class="panel upload-panel">
+          <div class="tabs" role="tablist">
+            <button type="button" class="active" data-tab="file" role="tab">上传录像</button>
+            <button type="button" data-tab="id" role="tab">比赛 ID</button>
+            <button type="button" data-tab="sample" role="tab">示例战报</button>
+          </div>
+
+          <div class="tab-body" id="tab-file">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="上传录像">
+              <svg class="drop-rune" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <path d="M24 5 41 15v18L24 43 7 33V15L24 5Z" stroke="currentColor" stroke-width="1.3" opacity=".8" />
+                <path d="M24 14v20M14 24h20" stroke="currentColor" stroke-width="1.3" opacity=".55" />
+                <path d="M24 14 34 20v8l-10 6-10-6v-8l10-6Z" stroke="currentColor" stroke-width="1" opacity=".35" />
+              </svg>
+              <div class="drop-title">拖入 <em>.dem</em> 录像</div>
+              <div class="drop-hint">
+                文件通常位于 <code>steamapps/common/dota 2 beta/game/dota/replays</code>，
+                以比赛 ID 命名。也可以直接填写比赛 ID，不需要录像文件。
+              </div>
+              <button class="btn primary" id="pickBtn" type="button">选择录像文件</button>
+              <input id="fileInput" type="file" accept=".dem" hidden />
+            </div>
+
+            <div class="upload-status" id="uploadStatus" hidden>
+              <div class="file-row">
+                <div class="file-icon">DEM</div>
+                <div class="file-meta">
+                  <div class="file-name" id="fileName">—</div>
+                  <div class="file-sub" id="fileSub">—</div>
+                </div>
+                <button class="btn ghost sm" id="resetFile" type="button" style="margin-left:auto">重选</button>
+              </div>
+              <div class="progress"><i id="uploadBar"></i></div>
+            </div>
+
+            <div class="matchid-fallback" id="matchidFallback" hidden>
+              <div id="fallbackText">未能从文件名识别比赛 ID，请手动填写。</div>
+              <form class="id-form" id="fallbackForm">
+                <input class="input" id="fallbackId" placeholder="例如 9111965774" inputmode="numeric" autocomplete="off" />
+                <button class="btn primary sm" type="submit">加载比赛</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="tab-body" id="tab-id" hidden>
+            <form class="id-form" id="idForm">
+              <input class="input" id="matchId" placeholder="输入 Dota 2 比赛 ID，例如 9111965774" inputmode="numeric" autocomplete="off" />
+              <button class="btn primary" type="submit">加载比赛</button>
+            </form>
+            <p style="margin:14px 0 0;color:var(--muted);font-size:12.5px">
+              比赛 ID 可以在游戏内「个人资料 → 比赛历史」中找到，或在 OpenDota / Dotabuff 上复制。
+            </p>
+          </div>
+
+          <div class="tab-body" id="tab-sample" hidden>
+            <div class="sample-card">
+              <h3>没有录像？先看一份示例</h3>
+              <p>载入一场已完整解析的职业比赛，直接体验「数据 → AI 复盘」的完整流程。</p>
+              <div class="inline-form">
+                <button class="btn primary" id="sampleBtn" type="button">加载示例比赛</button>
+                <span style="align-self:center;color:var(--muted);font-size:12px">比赛 ID 9111965774</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="match" hidden>
+        <div class="section-head">
+          <h2>比赛<span>概览</span></h2>
+          <p id="matchMetaNote"></p>
+        </div>
+
+        <div class="match-banner">
+          <div class="team-name radiant">
+            <span class="badge">RADIANT</span>
+            天辉
+          </div>
+          <div class="score-block">
+            <div class="score-line">
+              <span class="r" id="radScore">0</span>
+              <span class="sep">:</span>
+              <span class="d" id="direScore">0</span>
+            </div>
+            <div class="score-sub">
+              <span id="matchDuration">00:00</span>
+              <span id="matchMode">—</span>
+              <span id="matchDate">—</span>
+            </div>
+            <div class="win-tag" id="winTag">—</div>
+          </div>
+          <div class="team-name dire">
+            夜魇
+            <span class="badge">DIRE</span>
+          </div>
+        </div>
+
+        <div class="teams">
+          <div class="team-panel radiant">
+            <div class="team-panel-head">
+              <span>天辉阵容</span>
+              <span id="radTotal">—</span>
+            </div>
+            <div id="radPlayers"></div>
+          </div>
+          <div class="team-panel dire">
+            <div class="team-panel-head">
+              <span>夜魇阵容</span>
+              <span id="direTotal">—</span>
+            </div>
+            <div id="direPlayers"></div>
+          </div>
+        </div>
+
+        <div class="objectives" id="objectivesBox" hidden>
+          <div class="obj-title">关键事件 · 时间线</div>
+          <div class="obj-track" id="objTrack"></div>
+        </div>
+      </section>
+
+      <section class="section" id="analysis" hidden>
+        <div class="section-head">
+          <h2>AI <span>复盘</span></h2>
+          <p>模型只依据本场数据输出结论；数据缺失会明确标注，不编造时间与装备。</p>
+        </div>
+
+        <div class="analysis-grid">
+          <aside class="analysis-aside">
+            <div class="aside-card">
+              <h4>复盘深度</h4>
+              <div class="depth-list" id="depthList">
+                <button class="depth-opt" data-depth="quick" type="button">快速 <i>约 700 字</i></button>
+                <button class="depth-opt active" data-depth="standard" type="button">标准 <i>约 1400 字</i></button>
+                <button class="depth-opt" data-depth="deep" type="button">深度 <i>约 2400 字</i></button>
+              </div>
+            </div>
+            <div class="aside-card">
+              <h4>模型</h4>
+              <p id="asideModel">DeepSeek V4.1 Flash</p>
+              <p style="margin-top:8px">可在右上角「设置」中切换模型与接口地址。</p>
+            </div>
+            <div class="aside-card">
+              <h4>结构</h4>
+              <p>结论 · 阵容 · 对线 · 转折 · 经济 · 改进 · MVP</p>
+            </div>
+            <button class="btn primary" id="analyzeBtn" type="button" style="width:100%">开始复盘</button>
+            <button class="btn ghost" id="stopBtn" type="button" style="width:100%" hidden>停止生成</button>
+          </aside>
+
+          <div class="analysis-main">
+            <div class="analysis-toolbar">
+              <span class="status" id="analysisStatus"><span class="dot"></span><span id="analysisStatusText">待命</span></span>
+              <span class="spacer"></span>
+              <button class="btn ghost sm" id="copyBtn" type="button" hidden>复制</button>
+              <button class="btn ghost sm" id="downloadBtn" type="button" hidden>下载 .md</button>
+            </div>
+            <div id="analysisOutput">
+              <div class="placeholder" id="analysisPlaceholder">
+                <svg class="glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <path d="M10 8h28v32H10z" stroke="currentColor" stroke-width="1.3" />
+                  <path d="M16 16h16M16 22h16M16 28h10" stroke="currentColor" stroke-width="1.1" opacity=".6" />
+                </svg>
+                <p>加载比赛后，点击「开始复盘」。<br />AI 会结合阵容、经济、出装与关键事件，给出可执行的赛后结论。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="followup" id="followup" hidden>
+          <div style="font-size:12px;color:var(--muted);letter-spacing:.08em">继续追问</div>
+          <form class="followup-row" id="followupForm">
+            <input class="input" id="followupInput" placeholder="例如：我方三号位下一场应该怎么改？" autocomplete="off" />
+            <button class="btn primary sm" type="submit">追问</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="section" id="history">
+        <div class="section-head">
+          <h2>历史<span>战报</span></h2>
+          <p>保存在本机浏览器，不会上传到服务器。</p>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+
+      <section class="section" id="about">
+        <div class="section-head">
+          <h2>关于<span>本站</span></h2>
+          <p>一个轻量的 Dota 2 录像复盘工具：OpenDota 提供数据，DeepSeek 提供分析。</p>
+        </div>
+        <div class="panel" style="padding:22px 24px;color:var(--ink-dim);font-size:13.5px;line-height:1.9">
+          <p style="margin:0 0 10px">
+            本站不存储录像与账号数据；上传的 <code style="font-family:var(--mono)">.dem</code> 仅用于识别地图与比赛信息，
+            分析所引用的数据全部来自 OpenDota 的公开比赛接口。
+          </p>
+          <p style="margin:0">
+            模型输出可能有误，请以比赛实际录像为准。Dota 2 为 Valve Corporation 的商标，本站与 Valve 无关联。
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <span>川军战报 · CHUANJUN REVIEW</span>
+        <span>数据：<a href="https://www.opendota.com" target="_blank" rel="noreferrer">OpenDota</a> · 模型：DeepSeek</span>
+      </div>
+    </footer>
+
+    <dialog id="settingsDialog">
+      <form method="dialog" id="settingsForm">
+        <div class="dialog-head">
+          <h3>设置</h3>
+          <button class="btn ghost sm" value="cancel" type="submit">关闭</button>
+        </div>
+        <div class="dialog-body">
+          <div class="field">
+            <label for="cfgBaseUrl">接口地址（OpenAI 兼容）</label>
+            <input class="input" id="cfgBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off" />
+            <small>留空则使用服务端配置。需以 <code>/v1</code> 结尾，最终请求 <code>/chat/completions</code>。</small>
+          </div>
+          <div class="field">
+            <label for="cfgModel">模型 ID</label>
+            <input class="input" id="cfgModel" placeholder="deepseek-v4.1-flash" autocomplete="off" />
+            <small>默认使用服务端配置；也可填写服务商提供的其他模型。</small>
+          </div>
+          <div class="field">
+            <label for="cfgKey">API Key</label>
+            <input class="input" id="cfgKey" type="password" placeholder="sk-..." autocomplete="off" />
+            <small>仅保存在本机浏览器，并在请求时转发给服务端；不会写日志。</small>
+          </div>
+          <div class="test-result" id="testResult"></div>
+        </div>
+        <div class="dialog-foot">
+          <button class="btn ghost sm" id="testBtn" type="button">测试连接</button>
+          <span class="spacer"></span>
+          <button class="btn ghost sm" value="cancel" type="submit">取消</button>
+          <button class="btn primary sm" id="saveSettings" value="save" type="submit">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toasts"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
